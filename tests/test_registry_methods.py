@@ -129,3 +129,54 @@ class TestPformatAlias:
         from ppobj import pformat, to_json
         obj = {"hello": "world"}
         assert pformat(obj) == to_json(obj)
+
+
+class TestShowType:
+    """show_type=False omits __type__ keys from output."""
+
+    def test_show_type_default(self) -> None:
+        class Obj:
+            def __init__(self):
+                self.x = 1
+
+        result = PrettyPrinter().to_dict(Obj())
+        assert isinstance(result, dict)
+        assert "__type__" in result
+
+    def test_show_type_false(self) -> None:
+        class Obj:
+            def __init__(self):
+                self.x = 1
+
+        result = PrettyPrinter(show_type=False).to_dict(Obj())
+        assert isinstance(result, dict)
+        assert "__type__" not in result
+        assert result["x"] == 1
+
+    def test_show_type_false_nested(self) -> None:
+        class Inner:
+            def __init__(self):
+                self.val = 42
+
+        class Outer:
+            def __init__(self):
+                self.inner = Inner()
+
+        result = PrettyPrinter(show_type=False).to_dict(Outer())
+        assert isinstance(result, dict)
+        assert "__type__" not in result
+        inner = result["inner"]
+        assert isinstance(inner, dict)
+        assert "__type__" not in inner
+        assert inner["val"] == 42
+
+    def test_show_type_false_with_enum(self) -> None:
+        from enum import Enum
+
+        class Color(Enum):
+            RED = "red"
+
+        result = PrettyPrinter(show_type=False).to_dict(Color.RED)
+        assert isinstance(result, dict)
+        assert "__type__" not in result
+        assert result["name"] == "RED"

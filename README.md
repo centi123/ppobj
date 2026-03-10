@@ -64,6 +64,14 @@ ppobj  ➜  {
           }
 ```
 
+The `__type__` key is included by default so you know what class the object is. To omit it:
+
+```python
+printer = PrettyPrinter(show_type=False)
+printer.pp(Config())
+# {"host": "localhost", "port": 5432, "debug": true}
+```
+
 ### Generators
 
 `pprint` shows `<generator object ...>`. ppobj consumes and shows the values:

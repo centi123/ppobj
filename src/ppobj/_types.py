@@ -27,6 +27,7 @@ class SerializeContext:
         "include_callables",
         "exclude_attrs",
         "include_attrs",
+        "show_type",
     )
 
     def __init__(
@@ -39,6 +40,7 @@ class SerializeContext:
         include_callables: bool,
         exclude_attrs: frozenset[str],
         include_attrs: frozenset[str],
+        show_type: bool = True,
     ) -> None:
         self.max_items = max_items
         self.max_string_length = max_string_length
@@ -47,6 +49,7 @@ class SerializeContext:
         self.include_callables = include_callables
         self.exclude_attrs = exclude_attrs
         self.include_attrs = include_attrs
+        self.show_type = show_type
 
 
 # Type for handler callables used in the registry

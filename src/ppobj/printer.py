@@ -48,6 +48,7 @@ class PrettyPrinter:
         include_callables: bool = False,
         exclude_attrs: frozenset[str] | None = None,
         include_attrs: frozenset[str] | None = None,
+        show_type: bool = True,
     ) -> None:
         self._indent = indent
         self._width = width
@@ -66,6 +67,7 @@ class PrettyPrinter:
             include_callables=include_callables,
             exclude_attrs=exclude_attrs or frozenset(),
             include_attrs=include_attrs or frozenset(),
+            show_type=show_type,
         )
 
     @property

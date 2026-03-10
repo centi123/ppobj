@@ -16,6 +16,7 @@ from ppobj.constants import (
     DEFAULT_MAX_ITEMS,
     DEFAULT_MAX_STRING_LENGTH,
     MAX_DEPTH_TEMPLATE,
+    TYPE_KEY,
 )
 from ppobj.handlers import HandlerRegistry
 
@@ -40,6 +41,7 @@ class Serializer:
         include_callables: bool = False,
         exclude_attrs: frozenset[str] = frozenset(),
         include_attrs: frozenset[str] = frozenset(),
+        show_type: bool = True,
     ) -> None:
         self._registry = registry
         self._max_depth = max_depth
@@ -50,10 +52,14 @@ class Serializer:
         self._include_callables = include_callables
         self._exclude_attrs = exclude_attrs
         self._include_attrs = include_attrs
+        self._show_type = show_type
 
     def serialize(self, obj: object) -> JsonSerializable:
         """Entry point: convert *obj* to a JSON-serializable value."""
-        return self._serialize_recursive(obj, seen=set(), depth=0)
+        result = self._serialize_recursive(obj, seen=set(), depth=0)
+        if not self._show_type:
+            result = _strip_type_keys(result)
+        return result
 
     def _serialize_recursive(
         self,
@@ -90,6 +96,7 @@ class Serializer:
             include_callables=self._include_callables,
             exclude_attrs=self._exclude_attrs,
             include_attrs=self._include_attrs,
+            show_type=self._show_type,
         )
 
         def recurse(child: object) -> JsonSerializable:
@@ -109,3 +116,12 @@ class Serializer:
         finally:
             if track:
                 seen.discard(obj_id)
+
+
+def _strip_type_keys(value: JsonSerializable) -> JsonSerializable:
+    """Recursively remove all ``__type__`` keys from the serialized structure."""
+    if isinstance(value, dict):
+        return {k: _strip_type_keys(v) for k, v in value.items() if k != TYPE_KEY}
+    if isinstance(value, list):
+        return [_strip_type_keys(item) for item in value]
+    return value
