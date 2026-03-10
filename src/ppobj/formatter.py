@@ -129,7 +129,7 @@ def _format_dict(
     # Try single-line if compact mode is enabled
     if compact:
         single = _try_single_line_dict(d, keys, sort_keys=sort_keys)
-        if current_indent + len(single) <= width:
+        if single is not None and current_indent + len(single) <= width:
             return single
 
     # Multi-line expansion
@@ -150,16 +150,16 @@ def _try_single_line_dict(
     keys: list[str],
     *,
     sort_keys: bool,
-) -> str:
-    """Attempt to render a dict on a single line."""
+) -> str | None:
+    """Attempt to render a dict on a single line.
+
+    Returns ``None`` if the dict contains values too complex to inline.
+    """
     parts: list[str] = []
     for key in keys:
-        val = d[key]
-        # Only inline if the value is a scalar or a small container
-        val_str = _try_inline(val, sort_keys=sort_keys)
+        val_str = _try_inline(d[key], sort_keys=sort_keys)
         if val_str is None:
-            # Can't inline — return a deliberately long string to force multi-line
-            return "{" + "x" * 10000 + "}"
+            return None
         parts.append(f"{_encode_string(key)}: {val_str}")
     return "{" + ", ".join(parts) + "}"
 
@@ -179,7 +179,7 @@ def _format_list(
     # Try single-line if compact mode is enabled
     if compact:
         single = _try_single_line_list(lst, sort_keys=sort_keys)
-        if current_indent + len(single) <= width:
+        if single is not None and current_indent + len(single) <= width:
             return single
 
     # Multi-line expansion
@@ -199,13 +199,16 @@ def _try_single_line_list(
     lst: list[JsonSerializable],
     *,
     sort_keys: bool,
-) -> str:
-    """Attempt to render a list on a single line."""
+) -> str | None:
+    """Attempt to render a list on a single line.
+
+    Returns ``None`` if the list contains values too complex to inline.
+    """
     parts: list[str] = []
     for item in lst:
         val_str = _try_inline(item, sort_keys=sort_keys)
         if val_str is None:
-            return "[" + "x" * 10000 + "]"
+            return None
         parts.append(val_str)
     return "[" + ", ".join(parts) + "]"
 
