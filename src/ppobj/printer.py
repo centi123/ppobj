@@ -1,12 +1,11 @@
 """PrettyPrinter facade — the main user-facing class.
 
-Composes a :class:`Serializer` with ``json.dumps`` to produce
+Composes a :class:`Serializer` with the width-aware formatter to produce
 formatted JSON output.
 """
 
 from __future__ import annotations
 
-import json
 import sys
 from typing import TextIO
 
@@ -18,7 +17,9 @@ from ppobj.constants import (
     DEFAULT_MAX_DEPTH,
     DEFAULT_MAX_ITEMS,
     DEFAULT_MAX_STRING_LENGTH,
+    DEFAULT_WIDTH,
 )
+from ppobj.formatter import format_json
 from ppobj.handlers import HandlerRegistry, build_default_registry
 from ppobj.serializer import Serializer
 
@@ -34,6 +35,8 @@ class PrettyPrinter:
         self,
         *,
         indent: int = DEFAULT_INDENT,
+        width: int = DEFAULT_WIDTH,
+        compact: bool = False,
         max_depth: int = DEFAULT_MAX_DEPTH,
         max_items: int = DEFAULT_MAX_ITEMS,
         max_string_length: int = DEFAULT_MAX_STRING_LENGTH,
@@ -47,6 +50,8 @@ class PrettyPrinter:
         include_attrs: frozenset[str] | None = None,
     ) -> None:
         self._indent = indent
+        self._width = width
+        self._compact = compact
         self._sort_keys = sort_keys
         self._output = output  # None means use sys.stdout at call time
 
@@ -69,11 +74,25 @@ class PrettyPrinter:
         return self._registry
 
     def pp(
-        self, obj: object, /, *, indent: int | None = None, sort_keys: bool | None = None
-    ) -> None:
-        """Pretty-print *obj* as formatted JSON to the output stream."""
-        json_str = self.to_json(obj, indent=indent, sort_keys=sort_keys)
+        self,
+        obj: object,
+        /,
+        *,
+        indent: int | None = None,
+        sort_keys: bool | None = None,
+        width: int | None = None,
+        compact: bool | None = None,
+    ) -> object:
+        """Pretty-print *obj* as formatted JSON to the output stream.
+
+        Returns the original *obj* unchanged, enabling inline debugging::
+
+            result = process(printer.pp(data))
+        """
+        json_str = self.to_json(obj, indent=indent, sort_keys=sort_keys,
+                                width=width, compact=compact)
         print(json_str, file=self._output or sys.stdout)
+        return obj
 
     def to_json(
         self,
@@ -82,15 +101,17 @@ class PrettyPrinter:
         *,
         indent: int | None = None,
         sort_keys: bool | None = None,
+        width: int | None = None,
+        compact: bool | None = None,
     ) -> str:
         """Return *obj* as a formatted JSON string."""
         data = self.to_dict(obj)
-        return json.dumps(
+        return format_json(
             data,
             indent=indent if indent is not None else self._indent,
-            ensure_ascii=False,
+            width=width if width is not None else self._width,
             sort_keys=sort_keys if sort_keys is not None else self._sort_keys,
-            default=str,
+            compact=compact if compact is not None else self._compact,
         )
 
     def to_dict(self, obj: object, /) -> JsonSerializable:

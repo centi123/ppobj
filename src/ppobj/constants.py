@@ -14,6 +14,7 @@ VALID_ATTR_VISIBILITIES: frozenset[str] = frozenset({
 
 # --- Serialization defaults ---
 DEFAULT_INDENT: int = 2
+DEFAULT_WIDTH: int = 80
 DEFAULT_MAX_DEPTH: int = 20
 DEFAULT_MAX_ITEMS: int = 1000
 DEFAULT_MAX_STRING_LENGTH: int = 10_000

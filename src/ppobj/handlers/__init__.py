@@ -48,6 +48,34 @@ class HandlerRegistry:
         """Append *handler* to the end of the handler list."""
         self._handlers.append(handler)
 
+    def prepend(self, handler: BaseHandler) -> None:
+        """Insert *handler* at the beginning of the handler list (highest priority)."""
+        self._handlers.insert(0, handler)
+
+    def insert_before(self, existing_type: type[BaseHandler], handler: BaseHandler) -> None:
+        """Insert *handler* immediately before the first handler of *existing_type*.
+
+        Raises :class:`ValueError` if no handler of *existing_type* is registered.
+        """
+        for i, h in enumerate(self._handlers):
+            if isinstance(h, existing_type):
+                self._handlers.insert(i, handler)
+                return
+        msg = f"No handler of type {existing_type.__name__!r} found in registry"
+        raise ValueError(msg)
+
+    def unregister(self, handler_type: type[BaseHandler]) -> None:
+        """Remove the first handler of *handler_type*.
+
+        Raises :class:`ValueError` if no handler of that type is registered.
+        """
+        for i, h in enumerate(self._handlers):
+            if isinstance(h, handler_type):
+                self._handlers.pop(i)
+                return
+        msg = f"No handler of type {handler_type.__name__!r} found in registry"
+        raise ValueError(msg)
+
     def get_handler(self, obj: object) -> BaseHandler | None:
         """Return the first handler that can handle *obj*, or ``None``."""
         for handler in self._handlers:

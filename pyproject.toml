@@ -1,7 +1,7 @@
 [project]
 name = "ppobj"
 version = "1.0.0"
-description = "Pretty-print any Python object as formatted JSON with graceful error handling"
+description = "A modern pprint alternative — pretty-print any Python object as clean JSON, with zero dependencies"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"

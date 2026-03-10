@@ -53,26 +53,29 @@ class Serializer:
 
     def serialize(self, obj: object) -> JsonSerializable:
         """Entry point: convert *obj* to a JSON-serializable value."""
-        return self._serialize_recursive(obj, seen=frozenset(), depth=0)
+        return self._serialize_recursive(obj, seen=set(), depth=0)
 
     def _serialize_recursive(
         self,
         obj: object,
         *,
-        seen: frozenset[int],
+        seen: set[int],
         depth: int,
     ) -> JsonSerializable:
         """Recursively serialize *obj*, tracking circular refs and depth."""
         obj_id = id(obj)
+        track = not isinstance(obj, (str, int, float, bool, type(None)))
 
         # Circular reference detection (skip for immutable singletons)
-        if not isinstance(obj, (str, int, float, bool, type(None))):
+        if track:
             if obj_id in seen:
                 return CIRCULAR_REF_TEMPLATE.format(type_name=get_type_name(obj))
-            seen = seen | {obj_id}
+            seen.add(obj_id)
 
         # Depth limit
         if depth > self._max_depth:
+            if track:
+                seen.discard(obj_id)
             return MAX_DEPTH_TEMPLATE.format(
                 depth=self._max_depth,
                 type_name=get_type_name(obj),
@@ -94,11 +97,15 @@ class Serializer:
 
         # Find and invoke handler
         handler = self._registry.get_handler(obj)
-        if handler is not None:
-            try:
-                return handler.serialize(obj, recurse=recurse, context=context)
-            except Exception:
-                return safe_repr(obj)
+        try:
+            if handler is not None:
+                try:
+                    return handler.serialize(obj, recurse=recurse, context=context)
+                except Exception:
+                    return safe_repr(obj)
 
-        # No handler matched (should not happen with FallbackHandler registered)
-        return safe_repr(obj)
+            # No handler matched (should not happen with FallbackHandler registered)
+            return safe_repr(obj)
+        finally:
+            if track:
+                seen.discard(obj_id)
